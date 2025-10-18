@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SmartBudget — Suivi Financier Quotidien</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #FEE2E2, #BFDBFE); min-height: 100vh; overflow-x: hidden; }
+    .card { background: rgba(255,255,255,0.9); border-radius: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 1.2rem; }
+    .title { font-size: 1.5rem; font-weight: 700; color: #1e3a8a; }
+    .btn { background: #2563eb; color: white; padding: 0.5rem 1rem; border-radius: 0.75rem; font-weight: 600; transition: transform 0.2s; }
+    .btn:hover { transform: scale(1.05); background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="max-w-4xl mx-auto p-6 space-y-6">
+    <header class="flex justify-between items-center">
+      <div>
+        <h1 class="title">💰 SmartBudget</h1>
+        <p class="text-gray-700">Un outil simple pour gérer tes dépenses, suivre ton budget et économiser au quotidien.</p>
+      </div>
+      <button id="reset-all" class="btn">Réinitialiser</button>
+    </header>
+
+    <main class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section class="card">
+        <h2 class="font-semibold mb-2">➕ Ajouter une dépense</h2>
+        <input id="depense-nom" class="w-full p-2 rounded-lg border mb-2" placeholder="Nom (ex: Café, Uber...)" />
+        <input id="depense-montant" type="number" class="w-full p-2 rounded-lg border mb-2" placeholder="Montant (€)" />
+        <button id="ajouter-depense" class="btn w-full">Ajouter</button>
+      </section>
+
+      <section class="card">
+        <h2 class="font-semibold mb-2">💵 Budget mensuel</h2>
+        <input id="budget" type="number" class="w-full p-2 rounded-lg border mb-2" placeholder="Ex: 1000 €" />
+        <button id="set-budget" class="btn w-full">Définir le budget</button>
+        <p id="budget-restant" class="text-center mt-3 font-bold text-lg"></p>
+      </section>
+
+      <section class="card col-span-1 md:col-span-2">
+        <h2 class="font-semibold mb-2">📊 Liste des dépenses</h2>
+        <ul id="liste-depenses" class="space-y-2 text-gray-700"></ul>
+      </section>
+
+      <section class="card col-span-1 md:col-span-2">
+        <h2 class="font-semibold mb-2">📈 Graphique simple</h2>
+        <canvas id="chart" width="400" height="200"></canvas>
+      </section>
+    </main>
+
+    <footer class="text-center text-gray-700 text-sm">Toutes les données sont enregistrées localement. 💡</footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let depenses = JSON.parse(localStorage.getItem('smart_depenses') || '[]');
+    let budget = parseFloat(localStorage.getItem('smart_budget') || '0');
+
+    const liste = document.getElementById('liste-depenses');
+    const budgetRestant = document.getElementById('budget-restant');
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    const chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Dépensé', 'Restant'],
+        datasets: [{ data: [0, 0], backgroundColor: ['#ef4444', '#22c55e'] }]
+      },
+      options: { responsive: true, cutout: '70%' }
+    });
+
+    function majAffichage() {
+      liste.innerHTML = depenses.map(d => `<li>${d.nom} - <strong>${d.montant}€</strong></li>`).join('');
+      const total = depenses.reduce((a,b) => a + b.montant, 0);
+      const restant = (budget - total).toFixed(2);
+      budgetRestant.textContent = budget ? `Budget restant : ${restant} €` : '';
+      chart.data.datasets[0].data = [total, budget - total];
+      chart.update();
+      localStorage.setItem('smart_depenses', JSON.stringify(depenses));
+      localStorage.setItem('smart_budget', budget);
+    }
+
+    document.getElementById('ajouter-depense').addEventListener('click', () => {
+      const nom = document.getElementById('depense-nom').value;
+      const montant = parseFloat(document.getElementById('depense-montant').value);
+      if (!nom || !montant) return alert('Remplis tous les champs');
+      depenses.push({ nom, montant });
+      document.getElementById('depense-nom').value = '';
+      document.getElementById('depense-montant').value = '';
+      majAffichage();
+    });
+
+    document.getElementById('set-budget').addEventListener('click', () => {
+      const val = parseFloat(document.getElementById('budget').value);
+      if (!val) return alert('Entre un budget valide');
+      budget = val;
+      majAffichage();
+    });
+
+    document.getElementById('reset-all').addEventListener('click', () => {
+      if (confirm('Tout réinitialiser ?')) {
+        depenses = [];
+        budget = 0;
+        majAffichage();
+      }
+    });
+
+    majAffichage();
+  </script>
+</body>
+</html>
